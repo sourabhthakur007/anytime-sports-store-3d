@@ -174,13 +174,20 @@ const DEF_LABEL = { bats2: 'BATS', bats1: 'PLAYER EDITION', gloves: 'BATTING GLO
 const DEFAULTS = {
   L: 36, W: 12, H: 9, entry: 3, boh: 5, unitD: 16,
   island: true, islandW: 24, islandL: 5, islandZ: 16.5, turf: true, bench: true,
-  left: [['bats2', 'SS BATS'], ['bats2', 'NEW BALANCE BATS'], ['bats2', 'DSC · SG BATS'], ['gloves', 'BATTING GLOVES'], ['pads', 'PADS & KEEPING'], ['bags', 'KIT BAGS']],
+  variant: 'wall', joinBats: true, bagsTop: true, brands: 'SS, SG, DSC, SHREY, NEW BALANCE, ADIDAS, VERSANT, TON',
+  left: [['bats2', 'SS'], ['bats2', 'NEW BALANCE'], ['bats2', 'DSC'], ['bats2', 'SG'], ['gloves', 'BATTING GLOVES'], ['pads', 'PADS & KEEPING']],
   right: [['bats1', 'PLAYER EDITION'], ['helmets', 'SHREY HELMETS'], ['glass', 'GRIPS · GUARDS · BALLS'], ['shoes', 'CRICKET SHOES'], ['shoes', 'ADIDAS · NB SHOES'], ['apparel', 'CLOTHING']],
   theme: 'walnut', accent: '#d7263d', floor: 'ivory',
   track: true, cove: true, down: true, shelf: true, bright: 1,
   ceiling: true, dims: false, labels: false, people: true
 };
-const KEY = 'anytime-store-plan-v2';
+const KEY = 'anytime-store-plan-v3';
+const RIGHT0 = [['bats1', 'PLAYER EDITION'], ['helmets', 'SHREY HELMETS'], ['glass', 'GRIPS · GUARDS · BALLS'], ['shoes', 'CRICKET SHOES'], ['shoes', 'ADIDAS · NB SHOES'], ['apparel', 'CLOTHING']];
+const VARIANTS = { // whole-wall arrangements to compare
+  wall: { name: 'Bat wall, kit bags above', why: 'One unbroken wall of bats on the left with no dividers or brand signs. Kit bags sit on a shelf above, which frees a whole bay lower down.', joinBats: true, bagsTop: true, left: [['bats2', 'SS'], ['bats2', 'NEW BALANCE'], ['bats2', 'DSC'], ['bats2', 'SG'], ['gloves', 'BATTING GLOVES'], ['pads', 'PADS & KEEPING']], right: RIGHT0 },
+  both: { name: 'Bats on both sides', why: 'Bats face each other across the pitch strip for the first 12 feet. Most bats on show; grips and balls move to the island.', joinBats: true, bagsTop: true, left: [['bats2', 'SS'], ['bats2', 'NEW BALANCE'], ['bats2', 'DSC'], ['bats2', 'SG'], ['gloves', 'BATTING GLOVES'], ['pads', 'PADS & KEEPING']], right: [['bats2', 'PLAYER EDITION'], ['bats2', 'KASHMIR WILLOW'], ['bats2', 'JUNIOR'], ['helmets', 'SHREY HELMETS'], ['shoes', 'CRICKET SHOES'], ['apparel', 'CLOTHING']] },
+  bays: { name: 'Branded bays with signs', why: 'The earlier version: each bay is its own framed unit with a lit brand sign on top, and kit bags get their own bay.', joinBats: false, bagsTop: false, left: [['bats2', 'SS BATS'], ['bats2', 'NEW BALANCE BATS'], ['bats2', 'DSC · SG BATS'], ['gloves', 'BATTING GLOVES'], ['pads', 'PADS & KEEPING'], ['bags', 'KIT BAGS']], right: RIGHT0 }
+};
 let P = JSON.parse(JSON.stringify(DEFAULTS));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') Object.assign(P, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
@@ -350,6 +357,12 @@ const posterTex = () => ctex(512, 900, (x, w, h) => {
     x.font = `600 25px ${DF}`; spaced(x, 'A HUNDRED WITH OUR BAT', w / 2, 296, 4); spaced(x, 'PUTS YOUR NAME HERE', w / 2, 328, 4);
     x.font = '700 24px "Playfair Display", Georgia, serif'; for (let i = 0; i < 9; i++) { const y = 400 + i * 52; x.fillStyle = 'rgba(230,200,120,.55)'; x.fillRect(70, y + 10, w - 140, 1.2); if (i === 0) { x.fillStyle = '#e6c878'; x.textAlign = 'left'; x.fillText('2027', 74, y); x.fillText('Your name', 170, y); x.textAlign = 'right'; x.fillText('100*', w - 74, y); } } return; }
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1d21'); g.addColorStop(1, '#0c0d0f'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = P.accent; x.beginPath(); x.moveTo(0, h * 0.62); x.lineTo(w, h * 0.42); x.lineTo(w, h * 0.5); x.lineTo(0, h * 0.7); x.fill(); drawEmblem(x, w / 2, h * 0.27, w * 0.24, P.accent, '#fff'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `italic 800 118px ${DF}`; x.fillText('BELIEVE', w / 2, h * 0.82); x.font = `italic 800 74px ${DF}`; x.fillText('IN YOURSELF', w / 2, h * 0.91); });
+const brandList = () => String(P.brands || '').split(',').map(b => b.trim().toUpperCase()).filter(Boolean).slice(0, 12);
+const brandsTex = list => ctex(1120, 320, (x, w, h) => { // plain name plates; the real logo plates come from each brand's dealer kit
+  const gold = M.T.sign === 'honours', fg = gold ? '#e6c878' : '#fff', cols = list.length <= 4 ? list.length : Math.ceil(list.length / 2), rows = Math.ceil(list.length / cols), cw = w / cols, top = 54, ch = (h - top) / rows;
+  x.fillStyle = fg; x.font = `600 26px ${DF}`; x.textBaseline = 'middle'; const tw = spaced(x, 'BRANDS IN STORE', w / 2, 26, 9); x.fillRect(w / 2 - tw / 2 - 130, 25, 110, 1.5); x.fillRect(w / 2 + tw / 2 + 20, 25, 110, 1.5);
+  list.forEach((name, k) => { const c = k % cols, r = (k / cols) | 0, x0 = c * cw + 10, y0 = top + r * ch + 8, bw = cw - 20, bh = ch - 16; x.fillStyle = 'rgba(10,11,12,.78)'; x.beginPath(); x.roundRect ? x.roundRect(x0, y0, bw, bh, 10) : x.rect(x0, y0, bw, bh); x.fill(); x.strokeStyle = gold ? 'rgba(201,162,75,.9)' : 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.stroke(); let fs = Math.min(64, bh * 0.56); x.font = `700 ${fs}px ${DF}`; const m = x.measureText(name).width; if (m > bw * 0.84) { fs *= bw * 0.84 / m; x.font = `700 ${fs}px ${DF}`; } x.fillStyle = fg; x.textAlign = 'center'; x.fillText(name, x0 + bw / 2, y0 + bh / 2 + 2); });
+});
 const smallSign = text => ctex(384, 72, (x, w, h) => { x.fillStyle = M.T.signBg; x.fillRect(0, 0, w, h); x.fillStyle = M.T.sign === 'honours' ? '#e6c878' : '#fff'; x.font = `700 40px ${DF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; spaced(x, text, w / 2, h / 2 + 2, 5); });
 
 /* ---------- scene groups ---------- */
@@ -414,13 +427,12 @@ function cabinet(B, a, b, y1, D, drawers) { // closed stock storage below the di
 const shelfAt = (B, a, b, y, D) => { B.bx(M.shelf, a, b, y - 0.08, y, 0.06, D - 0.05); B.bx(M.ledShelf, a + 0.1, b - 0.1, y - 0.11, y - 0.08, D - 0.2, D - 0.13); };
 
 const INTERIOR = {
-  bats2(B, a, b, D, r, i) { // two tiers, each 38 in clear, bats stand toe-down and lean on a back rail
+  bats2(B, a, b, D, r, i, palAt) { // two tiers, each 38 in clear, bats stand toe-down and lean on a back rail
     const w = b - a, t1 = 0.5, t2 = g.tier2, n = Math.max(1, Math.floor((w - 0.1) / 0.47)), pitch = (w - 0.1) / n, zt = Math.min(D - 0.28, 0.55), lean = Math.atan((zt - 0.2) / 2.79);
     B.bx(M.carcass, a, b, 0.33, t1 - 0.1, 0.06, D - 0.1);
     for (const y of [t1, t2]) { B.bx(M.shelf, a, b, y - 0.1, y, 0.06, D - 0.02); B.bx(M.metal, a, b, y, y + 0.05, D - 0.05, D - 0.02); }
     B.bx(M.ledShelf, a + 0.1, b - 0.1, t2 - 0.14, t2 - 0.1, D - 0.22, D - 0.14);
-    const st = STICK[i % STICK.length];
-    for (const y of [t1, t2]) for (let k = 0; k < n; k++) bat(B, a + 0.05 + pitch * (k + 0.5), y + 0.005, zt, lean, r() > 0.3 ? st : STICK[(i + 1 + (r() * 4 | 0)) % STICK.length], GRIPS[r() * GRIPS.length | 0]);
+    for (const y of [t1, t2]) for (let k = 0; k < n; k++) { const x = a + 0.05 + pitch * (k + 0.5), bi = palAt ? palAt(x) : i; bat(B, x, y + 0.005, zt, lean, r() > 0.3 ? STICK[bi % STICK.length] : STICK[(bi + 1 + (r() * 4 | 0)) % STICK.length], GRIPS[r() * GRIPS.length | 0]); }
   },
   bats1(B, a, b, D, r, i) { // premium case: one tier at eye level behind glass, drawers below
     const w = b - a, y = 2.3, n = Math.max(1, Math.floor(w / 0.9)), pitch = w / n, zt = Math.min(D - 0.3, 0.5), lean = Math.atan((zt - 0.2) / 2.79);
@@ -467,18 +479,29 @@ const INTERIOR = {
 };
 
 function buildRun(B, side) {
-  const D = g.D, bays = side < 0 ? P.right : P.left, t = 0.07, top = g.dispTop, hdr = g.hdrTop, len = g.n * g.bw;
+  const D = g.D, bays = side < 0 ? P.right : P.left, t = 0.07, top = g.dispTop, hdr = g.hdrTop, len = g.n * g.bw, off = side < 0 ? 3 : 0;
+  const idx = j => side < 0 ? g.n - 1 - j : j, isBat = j => j >= 0 && j < g.n && bays[idx(j)][0] === 'bats2';
+  const joined = j => !!P.joinBats && isBat(j) && isBat(j - 1); // true when there is no divider between bay j-1 and bay j
   for (let j = 0; j < g.n; j++) {
-    const i = side < 0 ? g.n - 1 - j : j, a = j * g.bw, b = a + g.bw, [type, label] = bays[i];
+    const i = idx(j), a = j * g.bw, b = a + g.bw, [type, label] = bays[i], text = label || DEF_LABEL[type];
     B.bx(M.wood, a, b, 0.33, top, 0, 0.06);
     B.bx(M.carcass, a, b, 0, 0.33, 0, D - 0.17);
     B.bx(M.ledShelf, a + 0.05, b - 0.05, 0.26, 0.3, D - 0.2, D - 0.17);
-    B.bx(M.header, a, b, top, hdr, 0, D + 0.04);
-    B.bx(M.ledShelf, a + 0.1, b - 0.1, top - 0.04, top, D - 0.24, D - 0.14);
-    B.plane(basicSign(headerTex(label || DEF_LABEL[type], (g.bw - 0.1) / (hdr - top - 0.08))), g.bw - 0.1, hdr - top - 0.08, TRS((a + b) / 2, (top + hdr) / 2, D + 0.046));
-    (INTERIOR[type] || INTERIOR.gloves)(B, a + t / 2, b - t / 2, D, rng(i * 31 + (side < 0 ? 911 : 7)), i + (side < 0 ? 3 : 0));
+    if (type === 'bats2' && P.bagsTop) { // an open shelf for kit bags where the brand sign used to be
+      const bh = Math.min(1.1, g.sb - top - 0.25), dz = Math.min(D - 0.05, 1.15), r = rng(i * 17 + 3 + off), col = [0x14213d, 0x101010, 0x7a0f1c, 0x0b3d2e][(i + off) % 4];
+      B.bx(M.wood, a, b, top, hdr, 0, 0.06); B.bx(M.shelf, a, b, top - 0.09, top, 0, D + 0.04); B.bx(M.ledShelf, a + 0.1, b - 0.1, top - 0.12, top - 0.09, D - 0.24, D - 0.14);
+      if (bh > 0.6) { const x0 = a + 0.25 + r() * 0.25, x1 = b - 0.25 - r() * 0.25; B.bx(M.paint, x0, x1, top, top + bh, 0.1, 0.1 + dz, col); B.bx(M.paint, x0 + (x1 - x0) * 0.42, x0 + (x1 - x0) * 0.58, top, top + bh + 0.01, 0.09, 0.11 + dz, 0xf1f1f1); B.bx(M.paint, x0 + 0.3, x1 - 0.3, top + bh, top + bh + 0.05, 0.1 + dz * 0.45, 0.1 + dz * 0.55, 0x0a0a0a); }
+      B.plane(basicSign(smallSign(text)), 1.07, 0.2, TRS((a + b) / 2, g.tier2 - 0.04, D - 0.012)); // small brand tag on the shelf edge
+    } else {
+      B.bx(M.header, a, b, top, hdr, 0, D + 0.04);
+      B.bx(M.ledShelf, a + 0.1, b - 0.1, top - 0.04, top, D - 0.24, D - 0.14);
+      B.plane(basicSign(headerTex(text, (g.bw - 0.1) / (hdr - top - 0.08))), g.bw - 0.1, hdr - top - 0.08, TRS((a + b) / 2, (top + hdr) / 2, D + 0.046));
+    }
+    if (type === 'bats2' && P.joinBats) { // bats run straight through every joined bay
+      if (!joined(j)) { let k = j; while (joined(k + 1)) k++; INTERIOR.bats2(B, a + t / 2, (k + 1) * g.bw - t / 2, D, rng(i * 31 + (side < 0 ? 911 : 7)), i + off, x => idx(clamp(Math.floor(x / g.bw), 0, g.n - 1)) + off); }
+    } else (INTERIOR[type] || INTERIOR.gloves)(B, a + t / 2, b - t / 2, D, rng(i * 31 + (side < 0 ? 911 : 7)), i + off);
   }
-  for (let j = 0; j <= g.n; j++) B.bx(M.carcass, j * g.bw - t / 2, j * g.bw + t / 2, 0, hdr, 0, D + 0.03);
+  for (let j = 0; j <= g.n; j++) { const x = j * g.bw; if (joined(j)) B.bx(M.metal, x - 0.02, x + 0.02, 0.33, top, 0.06, 0.1); else B.bx(M.carcass, x - t / 2, x + t / 2, 0, hdr, 0, D + 0.03); }
   B.plane(M.glowShelf, len, 1.1, TRS(len / 2, 0.012, D - 0.17 + 0.55, PI / 2, 0, 0));
 }
 
@@ -575,7 +598,7 @@ function rebuild() {
     const c = g.cw / 2, z0 = g.ze, z1 = g.ze + 2;
     B.bx(M.carcass, -c + 0.1, c - 0.1, 0, 0.33, z0 + 0.15, z1); B.bx(M.wood, -c, c, 0.33, 3.0, z0, z0 + 0.12); B.bx(M.carcass, -c, c, 0.33, 3.0, z0 + 0.12, z1);
     B.bx(M.marble, -c - 0.08, c + 0.08, 3.0, 3.12, z0 - 0.1, z1 + 0.05); B.bx(M.ledShelf, -c + 0.1, c - 0.1, 2.93, 2.97, z0 - 0.04, z0);
-    B.bx(M.carcass, c - 1.35, c - 1.25, 3.12, 3.6, z1 - 0.5, z1 - 0.42); B.bx(M.gloss, c - 2.0, c - 0.6, 3.5, 4.35, z1 - 0.52, z1 - 0.46, 0x0b0b0c); B.bx(M.gloss, -c + 0.5, -c + 0.85, 3.12, 3.3, z0 + 0.3, z0 + 0.85, 0x1b1b1d);
+    B.bx(M.carcass, c - 1.35, c - 1.25, 3.12, 3.4, z1 - 0.5, z1 - 0.42); B.bx(M.gloss, c - 1.9, c - 0.7, 3.3, 4.0, z1 - 0.52, z1 - 0.46, 0x0b0b0c); B.bx(M.gloss, -c + 0.5, -c + 0.85, 3.12, 3.3, z0 + 0.3, z0 + 0.85, 0x1b1b1d);
     const lw = Math.min(3.6, g.cw - 0.8); B.plane(basicSign(logoTex(1024, 300, { accent: acc }), true), lw, lw * 0.293, TRS(0, 1.75, z0 - 0.008, 0, PI, 0));
     B.plane(M.glowShelf, g.cw, 0.9, TRS(0, 0.012, z0 - 0.4, PI / 2, PI, 0)); block(-c - 0.08, c + 0.08, z0 - 0.1, z1 + 0.05);
     const mh = Math.min(6.8, sb - 0.4); B.bx(M.mirror, -hw + 0.02, -hw + 0.06, 0.4, mh, g.ze + 0.5, g.ze + 3.6); B.bx(M.ledShelf, -hw + 0.02, -hw + 0.08, 0.34, 0.4, g.ze + 0.5, g.ze + 3.6); B.bx(M.ledShelf, -hw + 0.02, -hw + 0.08, mh, mh + 0.06, g.ze + 0.5, g.ze + 3.6);
@@ -585,7 +608,9 @@ function rebuild() {
 
   /* back wall with the logo, trial room and stock room */
   B = new Batch();
-  const logoW = Math.min(5.2, W - 6.4), ly0 = 3.5, ly1 = Math.min(sb - 0.3, 8.2), logoH = Math.min(ly1 - ly0, logoW * 0.6), ly = (ly0 + ly1) / 2;
+  const brands = brandList(), stripH = brands.length && sb > 8 ? (brands.length <= 4 ? 1.0 : 1.55) : 0, stripW = Math.min(5.7, W - 6.3);
+  const logoW = Math.min(5.2, W - 6.4), ly0 = 3.5 + (stripH ? stripH + 0.7 : 0), ly1 = Math.min(sb - 0.3, 8.2), logoH = Math.min(ly1 - ly0, logoW * 0.6), ly = (ly0 + ly1) / 2;
+  const strip = z => { if (stripH) B.plane(basicSign(brandsTex(brands), true), stripW, stripH, TRS(0, 4.1 + stripH / 2, z, 0, PI, 0)); };
   if (g.hasBoh) {
     const d1a = -hw + 0.4, d1b = d1a + 2.5, d2b = hw - 0.4, d2a = d2b - 2.5, dH = Math.min(7, sb - 0.5), z0 = Zp - 0.12, z1 = Zp + 0.12;
     for (const [x0, x1] of [[-hw, d1a], [d1b, d2a], [d2b, hw]]) { B.bx(M.wall, x0, x1, 0, H, z0, z1); block(x0, x1, z0, z1); }
@@ -599,10 +624,10 @@ function rebuild() {
     if (P.boh >= 4 && rx1 - rx0 > 2) { for (let y = 0.4; y < Math.min(H - 1.5, 7); y += 1.8) { B.bx(M.metal, rx0, rx1, y, y + 0.06, rz0, L - 0.1); for (let x = rx0 + 0.1; x < rx1 - 1.1;) { const w = 0.9 + r() * 0.8, h = 0.7 + r() * 0.7; if (x + w > rx1) break; B.bx(M.paint, x, x + w, y + 0.06, y + 0.06 + h, rz0 + 0.1, L - 0.2, r() > 0.5 ? 0xb88b55 : 0xa67c48); x += w + 0.08; } } for (const x of [rx0, rx1 - 0.08]) for (const z of [rz0, L - 0.18]) B.bx(M.metal, x, x + 0.08, 0, Math.min(H - 0.8, 7.6), z, z + 0.08); block(rx0, rx1, rz0, L); }
     if (sb - dH > 1.3) { B.bx(M.paint, d2a - 0.6, d2b - 0.1, dH + 0.75, Math.min(dH + 1.6, sb - 0.05), z0 - 0.75, z0, 0xf3f3f1); }
     B.plane(new THREE.MeshBasicMaterial({ map: M.glowMap, color: T.led, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }), logoW + 1.4, logoH + 1.2, TRS(0, ly, z0 - 0.085, 0, PI, 0));
-    B.plane(basicSign(logoTex(1024, Math.round(1024 * logoH / logoW), { accent: acc, stacked: true }), true), logoW, logoH, TRS(0, ly, z0 - 0.09, 0, PI, 0));
+    B.plane(basicSign(logoTex(1024, Math.round(1024 * logoH / logoW), { accent: acc, stacked: true }), true), logoW, logoH, TRS(0, ly, z0 - 0.09, 0, PI, 0)); strip(z0 - 0.09);
   } else {
     B.bx(M.wood, -hw + 0.3, hw - 0.3, 0, sb, L - 0.08, L);
-    B.plane(basicSign(logoTex(1024, Math.round(1024 * logoH / logoW), { accent: acc, stacked: true }), true), logoW, logoH, TRS(0, ly, L - 0.09, 0, PI, 0));
+    B.plane(basicSign(logoTex(1024, Math.round(1024 * logoH / logoW), { accent: acc, stacked: true }), true), logoW, logoH, TRS(0, ly, L - 0.09, 0, PI, 0)); strip(L - 0.09);
   }
   B.build(G.boh);
 
@@ -682,7 +707,7 @@ function buildDims() {
   F.done();
   for (const s of [-1, 1]) { // heights, drawn on the face of each wall run
     const S = set(s < 0 ? G.dimsR : G.dimsL), ex = s * (hw - D - 0.02), ez = g.zs - 0.35, bays = s < 0 ? P.right : P.left;
-    S.dim([ex, 0, ez], [ex, g.dispTop, ez], `display ${ftin(g.dispTop)}`, [0, 0, -0.9]); S.dim([ex, g.dispTop, ez], [ex, g.hdrTop, ez], `header ${inch((g.hdrTop - g.dispTop) * 12)}`, [0, 0, -0.9]); S.dim([ex, 0, g.ze + 0.5], [ex, P.H, g.ze + 0.5], `ceiling ${ftin(P.H)}`, [0, 0, 0.9]);
+    S.dim([ex, 0, ez], [ex, g.dispTop, ez], `display ${ftin(g.dispTop)}`, [0, 0, -0.9]); S.dim([ex, g.dispTop, ez], [ex, g.hdrTop, ez], `top zone ${inch((g.hdrTop - g.dispTop) * 12)}`, [0, 0, -0.9]); S.dim([ex, 0, g.ze + 0.5], [ex, P.H, g.ze + 0.5], `ceiling ${ftin(P.H)}`, [0, 0, 0.9]);
     const bi = bays.findIndex(b => b[0] === 'bats2'); if (bi >= 0 && bi < g.n) { const bz = g.zs + bi * g.bw + 0.1; S.dim([ex, 0.5, bz], [ex, 0.5 + 33.5 * IN, bz], `bat 33.5″ in a ${inch(g.tierClear)} tier`, [0, -0.2, 1.2]); }
     S.done();
   }
@@ -695,6 +720,9 @@ function buildLabels() {
   L('Centre panel: keep existing, repaint, 9 W downlights', [0, H - 0.75, zm]);
   L('Border ceiling: keep existing, one downlight per bay', [hw - 0.9, H - 0.55, zm + 5]);
   L('Lit brand header, 12″', [-hw + g.D, g.dispTop + 0.5, g.zs + g.bw * 2.5]);
+  if (P.bagsTop && P.left.slice(0, g.n).some(b => b[0] === 'bats2')) L('Kit bags on a shelf above the bats', [hw - g.D, g.dispTop + 0.6, g.zs + g.bw * 1.5]);
+  if (P.joinBats) L('One bat wall, no dividers: slim steel uprights behind', [hw - g.D, 4.6, g.zs + g.bw * 0.8]);
+  if (brandList().length) L('Brand name plates: swap for official dealer logo plates', [0, 3.8, g.Zp - 0.4]);
   L('Stock cupboard, sliding doors: boxed spare sizes', [-hw + g.D, 1.3, g.zs + g.bw * 1.5]);
   L('Bat-shaped door pulls', [g.dw / 2 - 0.4, 3.6, -0.6]);
   if (T0.light === 'pendant') L('Enamel pendants, 2700 K, 7 ft 3 in clear', [0, H - 1.9, zm - 4]);
@@ -830,6 +858,10 @@ function check(parent, key, text, after) { const inp = el('input', { type: 'chec
 function select(parent, key, text, opts) { const s = el('select', { id: 'c-' + key }); for (const k in opts) s.append(el('option', { value: k, text: opts[k], selected: P[key] === k })); s.addEventListener('change', () => { P[key] = s.value; queue(); }); parent.append(el('div', { className: 'row' }, el('label', { htmlFor: 'c-' + key, text }), el('span'), s)); s.style.gridColumn = '1/-1'; }
 function buildUI() {
   const lay = $('#tab-layout'); lay.replaceChildren();
+  lay.append(el('h3', { text: 'Layout variation' })); const vb = el('div', { className: 'styles' });
+  for (const k in VARIANTS) { const b = el('button', { className: 'btn', text: VARIANTS[k].name }); b.setAttribute('aria-pressed', P.variant === k); b.addEventListener('click', () => { const v = VARIANTS[k]; P.variant = k; P.joinBats = v.joinBats; P.bagsTop = v.bagsTop; P.left = JSON.parse(JSON.stringify(v.left)); P.right = JSON.parse(JSON.stringify(v.right)); buildUI(); baysUI(); queue(); }); vb.append(b); }
+  lay.append(vb, el('p', { className: 'note', text: (VARIANTS[P.variant] || VARIANTS.wall).why }));
+  check(lay, 'joinBats', 'Join bat bays into one wall, no dividers'); check(lay, 'bagsTop', 'Kit bags above the bats instead of a sign');
   lay.append(el('h3', { text: 'Room, from the tape measure' }));
   range(lay, 'L', 'Length', 20, 60, 0.5, ftin, () => { queue(); baysUI(); }); range(lay, 'W', 'Width', 8, 20, 0.25, ftin); range(lay, 'H', 'Ceiling height', 8, 12, 0.25, ftin);
   lay.append(el('h3', { text: 'Zones' }));
@@ -866,7 +898,8 @@ function buildUI() {
   sh.append(msg, ta, el('div', { className: 'two' }, copy, apply), reset);
 }
 function baysUI() {
-  fitBays(); const gg = geo(), box = $('#tab-bays'); box.replaceChildren(el('p', { className: 'note', text: `${gg.n} bays a side, each ${ftin(gg.bw)} wide. Bay 1 is nearest the door.` }));
+  fitBays(); const gg = geo(), box = $('#tab-bays'); box.replaceChildren(el('p', { className: 'note', text: `${gg.n} bays a side, each ${ftin(gg.bw)} wide. Bay 1 is nearest the door. On a joined bat wall the text becomes a small tag on the shelf edge.` }));
+  { const bi = el('input', { type: 'text', id: 'c-brands', value: P.brands || '', maxLength: 140 }); bi.addEventListener('input', () => { P.brands = bi.value; queue(); }); box.append(el('h3', { text: 'Brands behind the counter' }), bi, el('p', { className: 'note', text: 'Separate with commas, up to 12. These are plain name plates, not the brands\u2019 logos.' })); }
   for (const side of ['left', 'right']) {
     box.append(el('h3', { text: side === 'left' ? 'Left wall (as you walk in)' : 'Right wall' }));
     for (let i = 0; i < gg.n; i++) {
@@ -891,12 +924,12 @@ function specSheet() {
   const n = g.counts, row = (...c) => '<tr>' + c.map((x, i) => i ? `<td>${x}</td>` : `<th>${x}</th>`).join('') + '</tr>', esc = s => String(s).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
   const bays = side => P[side].slice(0, g.n).map((b, i) => row(`${side === 'left' ? 'L' : 'R'}${i + 1}`, esc(b[1]), BAY_TYPES[b[0]], `${ftin(g.bw)} × ${inch(P.unitD)} × ${ftin(g.hdrTop)}`)).join('');
   $('#sheet').innerHTML = `<header><div><h1>Anytime Sports, fit-out spec</h1><p>Every number below is read from the model as it is set right now.</p></div><button class="btn x" id="specX">Close</button></header>
-  <h2>Style</h2><p>${esc(M.T.name)}. ${esc(M.T.why)}</p><h2>Room and zones</h2><div class="tw"><table>${row('Clear size', `${ftin(P.L)} long × ${ftin(P.W)} wide × ${ftin(P.H)} high`)}${row('Entry and window zone', ftin(g.zs) + ' deep, glass front with ' + ftin(g.dw) + ' double door')}${row('Sales floor', ftin(g.ze - g.zs) + ', ' + g.n + ' bays a side')}${row('Counter zone', ftin(g.Zp - g.ze) + ': counter ' + ftin(g.cw) + ' × 2′ × 37.5″ high, 2′ 6″ behind it for staff')}${row('Back room', g.hasBoh ? ftin(P.L - g.Zp) + ' deep: trial room 3′ 6″ wide, stock room the rest' : 'none')}</table></div>
+  <h2>Style</h2><p>${esc(M.T.name)}. ${esc(M.T.why)}</p><h2>Layout</h2><p>${esc((VARIANTS[P.variant] || VARIANTS.wall).name)}. ${esc((VARIANTS[P.variant] || VARIANTS.wall).why)}</p><h2>Room and zones</h2><div class="tw"><table>${row('Clear size', `${ftin(P.L)} long × ${ftin(P.W)} wide × ${ftin(P.H)} high`)}${row('Entry and window zone', ftin(g.zs) + ' deep, glass front with ' + ftin(g.dw) + ' double door')}${row('Sales floor', ftin(g.ze - g.zs) + ', ' + g.n + ' bays a side')}${row('Counter zone', ftin(g.Zp - g.ze) + ': counter ' + ftin(g.cw) + ' × 2′ × 37.5″ high, 2′ 6″ behind it for staff')}${row('Back room', g.hasBoh ? ftin(P.L - g.Zp) + ' deep: trial room 3′ 6″ wide, stock room the rest' : 'none')}</table></div>
   <h2>Clearances</h2><div class="tw"><table>${row('Between wall units', ftin(g.clear))}${P.island ? row('Aisle each side of island', ftin(g.aisle) + ' (aim for 3′ or more)') : ''}${row('Past the counter, each side', ftin(g.pass))}${row('Bat tier', inch(g.tierClear) + ' clear for a 33.5″ adult bat; the longest legal bat is 38″')}</table></div>
-  <h2>Wall unit, bottom to top</h2><div class="tw"><table>${row('0 to 4″', 'Recessed toe-kick with LED strip')}${row('4″ to ' + ftin(g.dispTop), 'Display zone on 18 mm board carcass, fluted back panel, sliding-door stock cupboards below in non-bat bays for boxed spare sizes of gloves, shoes and helmets, so staff do not walk to the back room for every size; lockable drawers only under the premium bat case')}${row(ftin(g.dispTop) + ' to ' + ftin(g.hdrTop), 'Lit brand header, changeable acrylic face')}${row('Above', 'Existing border ceiling at ' + ftin(g.sb))}</table></div>
+  <h2>Wall unit, bottom to top</h2><div class="tw"><table>${row('0 to 4″', 'Recessed toe-kick with LED strip')}${row('4″ to ' + ftin(g.dispTop), 'Display zone on 18 mm board carcass, fluted back panel, sliding-door stock cupboards below in non-bat bays for boxed spare sizes of gloves, shoes and helmets, so staff do not walk to the back room for every size; lockable drawers only under the premium bat case')}${row(ftin(g.dispTop) + ' to ' + ftin(g.hdrTop), P.bagsTop ? 'Open shelf for kit bags above bat bays (reach with a step stool); lit brand header on the other bays' : 'Lit brand header, changeable acrylic face')}${P.joinBats ? row('Bat wall', 'Joined bat bays have no dividers: shelves carry on 12 mm steel uprights at the back every ' + ftin(g.bw) + ', bats run straight through') : ''}${row('Above', 'Existing border ceiling at ' + ftin(g.sb))}</table></div>
   <h2>Bay schedule</h2><div class="tw"><table><tr><th>Bay</th><th>Sign</th><th>Type</th><th>W × D × H</th></tr>${bays('left')}${bays('right')}</table></div>
   <h2>Lighting schedule</h2><div class="tw"><table>${row('Track spots', n.tracks + ' heads on 2 tracks, 12 W, 4000 K, CRI 90+, 24° to 36° beam, ' + ftin(g.hw - g.D - g.trackX) + ' off the unit face')}${row('Downlights', n.downs + ' × 9 W, 4000 K (reuse the existing cut-outs where they line up)')}${row('Cove strip', Math.round(n.coveFt) + ' ft (' + Math.round(n.coveFt * 0.3048) + ' m), 3000 K, 10 to 14 W/m, on a dimmer')}${row('Shelf and toe-kick strip', 'about ' + Math.round(g.n * 2 * g.bw * 4) + ' ft in aluminium channel with diffuser, 4000 K')}${M.T.light === 'pendant' ? row('Feature lights', '4 enamel dome pendants on the centre line, 2700 K, underside no lower than 7′ 3″') : M.T.light === 'linear' ? row('Feature lights', 'Two continuous LED lines under the centre panel, 5000 K, and a 6-lamp floodlight bank at each end') : ''}${row('Signs', 'Front signboard, back-wall letters and bay headers on their own switch')}</table></div>
-  <h2>Reuse and replace</h2><ul><li>Keep the floor tile and the false ceiling shape. Repaint the dark border and centre panel, add the two tracks and the cove strip.</li><li>The striped wall panels stay behind the new units. Only the top foot shows, so paint or clad that strip.</li><li>Take out the partition with the two posters so the store reads as one long hall from the street.</li><li>Replace the plywood at the back with a proper partition for the trial room and stock room.</li></ul>
+  <h2>Reuse and replace</h2><ul><li>The back wall shows brand names as plain plates. Ask each brand's distributor for its official logo plate or dealer sign and fit those instead.</li><li>Keep the floor tile and the false ceiling shape. Repaint the dark border and centre panel, add the two tracks and the cove strip.</li><li>The striped wall panels stay behind the new units. Only the top foot shows, so paint or clad that strip.</li><li>Take out the partition with the two posters so the store reads as one long hall from the street.</li><li>Replace the plywood at the back with a proper partition for the trial room and stock room.</li></ul>
   <h2>Confirm on site before anyone cuts board</h2><ol><li>Is 9 ft the height to the false ceiling or to the slab? Track spots and the cove need about 4 in above the false ceiling.</li><li>Measure the width at the front, middle and back. Old halls are rarely the same at all three.</li><li>Where are the electrical board, the AC outdoor unit route and any water line? They decide where the counter and AC can sit.</li><li>Is the front a rolling shutter with open width, or is there a fixed frame? The glass front is drawn for a full 12 ft opening.</li><li>How many bats does the store want on show at once? This layout shows about ${[...P.left.slice(0, g.n), ...P.right.slice(0, g.n)].reduce((a, b) => a + (b[0] === 'bats2' ? 2 * Math.floor((g.bw - 0.17) / 0.47) : b[0] === 'bats1' ? Math.floor((g.bw - 0.07) / 0.9) : 0), 0)}.</li></ol>`;
   $('#specX').addEventListener('click', () => $('#spec').hidden = true);
   $('#spec').hidden = false; $('#specX').focus();
